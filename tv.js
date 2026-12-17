@@ -4,7 +4,7 @@ function read(k,d){try{return JSON.parse(localStorage.getItem('uakino.'+k))||d;}
 function save(k,v){try{localStorage.setItem('uakino.'+k,JSON.stringify(v));}catch(e){}}
 var tabs=['Головна','Фільми','Серіали','Мультфільми','Аніме','Обране','Пошук'],
 sections=['','filmy','seriesss','cartoon','animeukr'],tab=0,pos=0,list=[],fav=read('fav',{}),
-mode='grid',voice=0,quality=read('quality',1),relay=read('route','portal')==='portal',row=0,
+mode='grid',voice=0,quality=read('quality',1),route=read('route','portal'),web=null,row=0,
 query='',letter=0,keys='АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ0123456789'.split('').concat(['Пробіл','Стерти','Знайти']),
 mag,playing=false,video=el('video'),hls=null,request=null,seq=0,timer,paused=false,digits="",digitTime=0,watch=null;
 try{mag=window.gSTB||parent.gSTB;}catch(ignore){}
@@ -63,11 +63,11 @@ function openFilm(){
 }
 function detail(){
  var m=list[pos],v=m.voices[voice];
- var rows=['Дивитися','Озвучення / серія    '+(voice+1)+' з '+m.voices.length+'  ·  '+v[1],'Якість    '+[480,720,1080][quality]+'p','Потік    '+(relay?'Через портал':'Прямий HTTPS')];
+ var rows=['Дивитися','Озвучення / серія    '+(voice+1)+' з '+m.voices.length+'  ·  '+v[1],route==='web'?'Якість задає вебплеєр':'Якість    '+[480,720,1080][quality]+'p','Потік    '+(route==='portal'?'Через портал':route==='direct'?'Прямий HTTPS':'Вебплеєр без PHP')];
  var html=poster(m)+'<h1>'+cut(m.title,77)+'</h1><div class="meta">'+esc([m.year,m.genre,m.rating?'IMDb '+m.rating:''].join('   '))+'</div><p>'+cut(m.desc,235)+'</p><div id="actions"><div id="status"></div>';
  for(var i=0;i<4;i++)html+='<div onclick="row='+i+';key(13)" class="row '+(row===i?'on':'')+'">'+(i?'<strong>&lt; &nbsp; &gt;</strong>':'')+esc(rows[i])+'</div>';
  el('detail').innerHTML=html+'</div>';
- footer([[13,'OK','Вибрати'],[37,'< >','Змінити'],[34,'CH +/-','10 серій'],[403,'F1',fav[m.url]?'Прибрати':'В обране'],[406,'F4','Потік'],[27,'BACK','Назад']]);
+ footer([[13,'OK','Вибрати'],[37,'< >','Змінити'],[405,'F3','Вебплеєр'],[403,'F1',fav[m.url]?'Прибрати':'В обране'],[406,'F4','Потік'],[27,'BACK','Назад']]);
 }
 function keyboard(){
  var h='<h2>'+esc(query||'Назва, жанр, рік або актор')+'</h2>';
@@ -83,7 +83,19 @@ function typeKey(){
  draw();
 }
 function statusTV(msg){if(el('status'))el('status').textContent=msg;}
+function nextRoute(){
+ route=route==='portal'?'direct':route==='direct'?'web':'portal';
+}
+function webPlay(m){
+ var code=m.voices[voice][0];
+ if(!/^[0-9]+$/.test(code)){fail('Немає адреси плеєра');return;}
+ web=document.createElement('div');web.id='web';
+ web.innerHTML='<iframe title="Вебплеєр" sandbox="allow-scripts allow-same-origin allow-presentation" allow="autoplay; fullscreen" allowfullscreen src="https://ashdi.vip/vod/'+code+'"></iframe><button onclick="stop()">BACK &nbsp; Закрити</button>';
+ document.body.appendChild(web);
+ save('last.'+m.id,code);
+}
 function stop(){
+ if(web){document.body.removeChild(web);web=null;window.focus();}
  seq++;clearTimeout(timer);clearInterval(watch);
  if(request){request.abort();request=null;}
  if(playing){
@@ -143,20 +155,22 @@ function start(url,id){
 }
 function play(){
  stop();
- var id=seq,m=list[pos],xhr=request=new XMLHttpRequest();
+ var id=seq,m=list[pos];
+ if(route==='web'){webPlay(m);return;}
+ var xhr=request=new XMLHttpRequest();
  statusTV('Завантаження відео... BACK для скасування');
- xhr.open('GET','media.php?id='+m.voices[voice][0]+'&q='+[480,720,1080][quality]+'&relay='+(relay?1:0),true);
+ xhr.open('GET','media.php?id='+m.voices[voice][0]+'&q='+[480,720,1080][quality]+'&relay='+(route==='portal'?1:0),true);
  xhr.onreadystatechange=function(){
   if(xhr.readyState!==4||id!==seq)return;
   request=null;clearTimeout(timer);
   try{
    var res=JSON.parse(xhr.responseText);
-   if(res.error){fail(res.error);return;}
+   if(res.error){fail(res.error+'  |  F3: вебплеєр');return;}
    if(!/^(media\.php\?list=[a-f0-9]{64}&f=\.m3u8|https:\/\/ashdi\.vip\/[^\s]+)$/.test(res.url))throw Error();
    save('last.'+m.id,m.voices[voice][0]);var a=document.createElement('a');a.href=res.url;start(a.href,id);
   }catch(e){fail('Перевірте PHP на порталі. HTTP '+xhr.status);}
  };
- timer=setTimeout(function(){if(id===seq)fail('Відеосервер не відповідає');},52000);
+ timer=setTimeout(function(){if(id===seq)fail('Відеосервер не відповідає');},65000);
  xhr.send(null);
 }
 function exitTV(){
@@ -171,6 +185,11 @@ function key(k){
  if(k===122||k===93){exitTV();return;}
  var back=k===27||k===8||k===461||k===10009||k===10182||k===413;
  var d=k===37?-1:k===39?1:0,v=k===38?-1:k===40?1:0,page=k===33||k===427?-1:k===34||k===428?1:0;
+ if(web){
+  if(back||k===405){stop();return;}
+  if(k===13)web.getElementsByTagName('iframe')[0].focus();
+  return;
+ }
  if(k===29443)k=13;if(k>=96&&k<=105)k-=48;
  if(playing){
   if(back){stop();return;}
@@ -205,20 +224,21 @@ function key(k){
  }
  if(mode==='detail'){
   if(back){mode='grid';draw();return;}
+  if(k===405){webPlay(m);return;}
   if(k===13&&row===0){play();return;}
   if(k>=48&&k<=57){
    var now=+new Date();
    digits=(now-digitTime<1800?digits:'')+(k-48);digitTime=now;
    row=1;voice=Math.min(m.voices.length-1,Math.max(0,Number(digits)-1));
-  }else if(k===406){relay=!relay;row=3;}
+  }else if(k===406){nextRoute();row=3;}
   else if(v)row=loop(row+v,4);
   else if(page){row=1;voice=Math.min(m.voices.length-1,Math.max(0,voice+page*10));}
   else if(d||k===13){
    if(row===1)voice=loop(voice+(d||1),m.voices.length);
-   if(row===2)quality=loop(quality+(d||1),3);
-   if(row===3)relay=!relay;
+   if(row===2&&route!=='web')quality=loop(quality+(d||1),3);
+   if(row===3)nextRoute();
   }
-  save('quality',quality);save('route',relay?'portal':'direct');detail();return;
+  save('quality',quality);save('route',route);detail();return;
  }
  if(k===405){choose(6);return;}
  if(k===404){choose(tab===5?0:5);return;}

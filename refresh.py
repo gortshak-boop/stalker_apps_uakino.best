@@ -32,18 +32,29 @@ def scan(raw):
           section=urlsplit(url).path.split('/')[1],year=part(r'Рік виходу:\s*(\d{4})'),genre=part(r'Жанр:\s*(.*?)Рік виходу').replace(' ,',','),
           cast=field(n,'deck-cast1') or part('Актори:(.*?)(?:Короткий опис|$)'),rating=part(r'IMDB:\s*([\d.]+)'),
           poster=urljoin(base,n.xpath('.//img')[0].get('src')),voices=[])
+def poster(m,page):
+    path=Path('posters/'+m['id']+'.jpg')
+    urls=page.xpath('//meta[@property="og:image"]/@content')+page.xpath('//img[@itemprop="image"]/@src')+[m['poster']]
+    for url in urls:
+        try:
+            data=fetch(urljoin(base,url))
+            with Image.open(io.BytesIO(data)) as image:
+                w,h=image.size
+                if w*h>20000000 or h<w or w<220:continue
+                size=min(512,w,int(h*2/3))
+                if size<220:continue
+                art=ImageOps.fit(image.convert('RGB'),(size,size*3//2),method=Image.Resampling.LANCZOS)
+                art.save(path,quality=93,subsampling=0,optimize=True)
+                m['poster']=str(path)
+                return (w,h,size)
+        except Exception as e:print(m['id'],str(e)[:50])
+    if path.is_file():m['poster']=str(path)
 def enrich(m):
     key=m['id']
-    jpg=Path('posters/'+key+'.jpg')
-    try:
-        if not jpg.exists():
-            im=Image.open(io.BytesIO(fetch(m['poster']))).convert('RGB')
-            ImageOps.fit(im,(256,376)).save(jpg,quality=87)
-        m['poster']=str(jpg)
-    except Exception as e:print(key,'poster',e,flush=True)
     try:
         raw=fetch(m['url'])
         page=dom(raw)
+        poster(m,page)
         text=page.xpath('//meta[@property="og:description"]/@content')
         m['desc']=clean(text[0]) if text else ''
         for u in page.xpath('//iframe/@src'):

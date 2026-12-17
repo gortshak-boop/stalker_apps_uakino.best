@@ -47,3 +47,11 @@ p{font:20px/28px Arial;color:#cdcdcd;overflow:hidden}
 #keyboard span{display:inline-block;background:#27292b;width:74px;margin:4px;line-height:57px;border-radius:6px;cursor:pointer;font-size:24px}
 #keyboard span.wide{width:197px;font-size:19px}
 video{display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:black}
+#web{position:absolute;left:0;top:0;width:100%;height:100%;background:black}
+#web iframe{width:100%;height:100%;border:none}
+#web button{position:absolute;right:18px;top:12px;padding:9px 17px;font:18px Arial;color:white;background:#242424;border:1px solid #ccc;border-radius:5px;cursor:pointer}
+.card img{height:192px}
+.card{height:215px;margin-bottom:13px}
+.card b{line-height:28px}
+#detail img{width:328px;margin-right:45px}
+#feature img{width:117px}
