@@ -1,74 +1,81 @@
-"""Build a static TV catalogue. Run from the command line."""
-import json, re, sys, os, tempfile
-from html.parser import HTMLParser
+"""Python 3.9+, lxml, Pillow. Run from the app directory."""
+import json,re,io,os,time,sys
+from urllib.request import Request,urlopen
+from urllib.parse import urljoin,urlsplit
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
-from urllib.request import urlopen, Request
-from time import sleep
-
-HOME='https://uakino.best/ua/'
-def local(url):
-    return urlsplit(url).scheme=='https' and urlsplit(url).netloc in ('uakino.best','www.uakino.best')
-
-class Parser(HTMLParser):
-    def __init__(self,base):
-        super().__init__()
-        self.poster,self.images='',{}
-        self.base,self.links,self.current,self.stream=base,{},None,''
-    def handle_starttag(self,tag,attrs):
-        a=dict(attrs)
-        if tag=='img':
-            src=urljoin(self.base,a.get('src') or '')
-            self.poster=src if local(src) and '/uploads/' in src else ''
-        if tag=='a':
-            self.current=None
-            url=urljoin(self.base,a.get('href') or '').split('#')[0]
-            if 'movie-title' in (a.get('class') or '').split() and local(url) and urlsplit(url).path.startswith('/filmy/') and re.search(r'/\d+[-_][^/]+\.html$',urlsplit(url).path):
-                self.images[url]=self.poster
-                self.current=url
-                self.links.setdefault(url, a.get('title') or '')
-        if tag=='img' and self.current and not self.links[self.current]:
-            self.links[self.current]=a.get('alt') or ''
-        if tag in ('video','source') and a.get('src') and not self.stream:
-            url=urljoin(self.base,a['src'])
-            if local(url) and urlsplit(url).path.lower().endswith(('.mp4','.m3u8')):
-                self.stream=url
-    def handle_data(self,data):
-        if self.current and len(data.strip())>len(self.links[self.current]):
-            self.links[self.current]=data.strip()
-    def handle_endtag(self,tag):
-        if tag=='a': self.current=None
-
-def read(url):
-    if not local(url): raise ValueError(url)
-    with urlopen(Request(url,headers={'User-Agent':'UAKino-TV/0.1'}),timeout=15) as r:
-        if not local(r.url): raise ValueError(r.url)
-        p=Parser(r.url)
-        p.feed(r.read(4000000).decode(r.headers.get_content_charset() or 'utf-8','replace'))
-        return p
-
-def main():
-    sources=[a for a in sys.argv[1:] if a!='--video'] or [HOME]
-    links,images={},{}
-    for url in sources:
-        page=read(url)
-        links.update(page.links)
-        images.update(page.images)
-    rows=[]
-    for url,title in list(links.items())[:100]:
-        stream=''
-        if '--video' in sys.argv:
-            sleep(1)
-            try: stream=read(url).stream
-            except (OSError,ValueError) as e: print(e,file=sys.stderr)
-        rows.append(dict(title=' '.join(title.split())[:120] or url.split('/')[-1],url=url,stream=stream,poster=images[url]))
-    if not rows: sys.exit('Посилань на фільми не знайдено. Попередній каталог збережено.')
-    dest=Path(__file__).resolve().with_name('catalog.js')
-    with tempfile.NamedTemporaryFile('w',dir=dest.parent,delete=False) as f:
-        f.write('window.movies='+json.dumps(rows)+';\n')
-    os.chmod(f.name,0o644)
-    os.replace(f.name,dest)
-    print('Записів',len(rows),'Прямих відео',sum(bool(r['stream']) for r in rows))
+from lxml import html
+from PIL import Image,ImageOps
+base='https://uakino.best'
+def fetch(url,ajax=False):
+    if urlsplit(url).netloc!='uakino.best' or not url.startswith('https:'): raise ValueError(url)
+    h={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'}
+    if ajax:h.update({'X-Requested-With':'XMLHttpRequest','Accept':'application/json, text/javascript, */*; q=0.01'})
+    with urlopen(Request(url,headers=h),timeout=12) as f:return f.read(4500000)
+def clean(s):return ' '.join(s.split())
+def dom(raw):return html.fromstring(raw.decode('utf8','replace'))
+def field(node,cls):
+    return clean(' '.join(n.text_content() for n in node.find_class(cls)))
+def scan(raw):
+    for n in dom(raw).find_class('movie-item'):
+        if not n.find_class('movie-title'):continue
+        a=n.find_class('movie-title')[0]
+        url=urljoin(base,a.get('href'))
+        match=re.search('/(\\d+)-[^/]+[.]html$',url)
+        if not match or not n.xpath('.//img'):continue
+        ident=match[1]
+        text=clean(n.text_content())
+        def part(pattern):
+            m=re.search(pattern,text)
+            return clean(m[1]) if m else ''
+        yield dict(id=ident,title=field(n,'deck-title') or clean(a.text_content()),url=url,
+          section=urlsplit(url).path.split('/')[1],year=part(r'Рік виходу:\s*(\d{4})'),genre=part(r'Жанр:\s*(.*?)Рік виходу').replace(' ,',','),
+          cast=field(n,'deck-cast1') or part('Актори:(.*?)(?:Короткий опис|$)'),rating=part(r'IMDB:\s*([\d.]+)'),
+          poster=urljoin(base,n.xpath('.//img')[0].get('src')),voices=[])
+def enrich(m):
+    key=m['id']
+    jpg=Path('posters/'+key+'.jpg')
+    try:
+        if not jpg.exists():
+            im=Image.open(io.BytesIO(fetch(m['poster']))).convert('RGB')
+            ImageOps.fit(im,(256,376)).save(jpg,quality=87)
+        m['poster']=str(jpg)
+    except Exception as e:print(key,'poster',e,flush=True)
+    try:
+        raw=fetch(m['url'])
+        page=dom(raw)
+        text=page.xpath('//meta[@property="og:description"]/@content')
+        m['desc']=clean(text[0]) if text else ''
+        for u in page.xpath('//iframe/@src'):
+            if re.fullmatch('https://ashdi[.]vip/vod/[0-9]+',u):
+                m['voices']=[[u.split('/')[-1],'Українська']]
+                return m
+        edit=re.search(rb"dle_edittime\s*=\s*'(\d*)'",raw)[1].decode()
+        data=json.loads(fetch(base+'/engine/ajax/playlists.php?news_id='+key+'&xfield=playlist&time='+edit,True))
+        for item in html.fromstring(data['response']).xpath('//*[@data-file]'):
+            src=item.get('data-file')
+            if not re.fullmatch(r'(?:https:)?//ashdi\.vip/vod/\d+/?',src):continue
+            voice=item.get('data-voice') or ''
+            title=clean(item.text_content())
+            label=title if voice in title else clean(voice+' '+title)
+            m['voices'].append([src.rstrip('/').split('/')[-1],label or 'Оригінал'])
+        print(key,len(m['voices']),flush=True)
+    except Exception as e:print(key,'page',e,flush=True)
+    return m
 if __name__=='__main__':
-    try: main()
-    except (OSError,ValueError) as e: sys.exit('Каталог не змінено. '+str(e))
+    Path('posters').mkdir(exist_ok=True)
+    rows={}
+    for path in sys.argv[1:] or ['/ua/','/filmy/','/cartoon/','/seriesss/','/animeukr/']:
+        try:
+            for m in scan(fetch(urljoin(base,path))):
+                if m['section'] in ('filmy','cartoon','seriesss','animeukr'):rows.setdefault(m['id'],m)
+        except Exception as e:print(path,e)
+    with ThreadPoolExecutor(5) as pool: result=list(pool.map(enrich,rows.values()))
+    if not any(m['voices'] for m in result):sys.exit('Немає джерел')
+    result=[m for m in result if m['voices'] and m['poster'].startswith('posters/')]
+    if not result:sys.exit('Немає постерів')
+    result.sort(key=lambda m:m['id']!='37805')
+    Path('sources.tmp').write_text('\n'.join(sorted({v[0] for m in result for v in m['voices']})))
+    Path('catalog.tmp').write_text('window.movies='+json.dumps(result,ensure_ascii=False)+';\n')
+    os.replace('sources.tmp','sources.txt')
+    os.replace('catalog.tmp','catalog.js')

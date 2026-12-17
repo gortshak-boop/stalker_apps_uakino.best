@@ -2,7 +2,7 @@
   "name": "uakino",
   "alias": "uakino",
   "icons": "icons",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "UAKino",
   "author": {
     "name": "gortshak-boop"
@@ -18,7 +18,7 @@
     "name": "UAKino",
     "legacy": true,
     "description": "Фільми українською",
-    "backgroundColor": "#101513",
+    "backgroundColor": "#131415",
     "icons": "icons"
   }
 }
