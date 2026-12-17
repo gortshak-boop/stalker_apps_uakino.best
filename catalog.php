@@ -119,8 +119,22 @@ $groups=json_decode(file_get_contents(__DIR__.'/menu.json'),true);
 $g=(int)argTV('group');$i=(int)argTV('item');
 if(!isset($groups[$g]['items'][$i]))failTV('Розділ недоступний');
 $path=$groups[$g]['items'][$i][1];
+$sorting=array('','online/','best/','novynky/');
+$sort=(int)argTV('sort');
+if($g<4&&isset($sorting[$sort])&&$sort>0&&substr($path,-1)==='/'&&!preg_match('~/(?:best|online|novynky)/~',$path))$path.=$sorting[$sort];
 if($page>1)$path=rtrim($path,'/').'/page/'.$page.'/';
+$cacheFile=$dir.'/cat-'.substr(hash('sha256',$path),0,3);
+if(is_file($cacheFile)){
+    $stored=json_decode(@file_get_contents($cacheFile),true);
+    if(isset($stored['path'])&&$stored['path']===$path&&!empty($stored['rows'])){
+        if(filemtime($cacheFile)>time()-1800)sendResult($stored);
+        $staleTV=$stored;
+    }
+}
 $html=site($path);
 $nav=one('~class="navigation">(.*?)</span>\s*</div>~s',$html);
 preg_match_all('~/page/(\d+)/~',$nav?:$html,$nums);
-sendResult(array('rows'=>cards($html),'pages'=>$nums[1]?max($page,max(array_map('intval',$nums[1]))):$page));
+$result=array('path'=>$path,'rows'=>cards($html),'pages'=>$nums[1]?max($page,max(array_map('intval',$nums[1]))):$page);
+if(!$result['rows'])failTV('Список недоступний');
+@file_put_contents($cacheFile,json_encode($result),LOCK_EX);
+sendResult($result);

@@ -63,3 +63,37 @@ video{display:none;position:absolute;top:0;left:0;width:100%;height:100%;backgro
 #reading{height:429px;overflow:auto;margin:22px 0 0;padding-right:40px}
 #reading p{font-size:23px;line-height:33px;color:#eee;white-space:pre-line}
 #reading .accent{font-size:20px;line-height:33px}
+#bar{padding:0 28px}
+#brand{width:136px;font-size:27px}
+#tabs span{padding:0 8px;font-size:17px}
+#catalog{padding:10px 30px}
+.withSide #shelf{margin-left:260px}
+#side{display:none}
+.withSide #side{display:block;float:left;width:238px;background:#1e2023;border-radius:8px;padding:10px 8px;height:568px}
+#legend{font:bold 21px/40px Arial;padding-left:9px;margin-bottom:5px}
+#legend small{font:15px/40px Arial;color:#aaa;float:right;padding-right:9px}
+.genre{font:18px/40px Arial;margin:1px 0 2px;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:5px;cursor:pointer;color:#ddd}
+.chosen{color:#ff977d;background:#432d29}
+#sorts{float:left}
+#sorts span{display:inline-block;font-size:17px;line-height:35px;cursor:pointer;padding:0 12px;margin-right:4px;border-radius:5px}
+#count{font-size:15px;line-height:35px}
+#heading{height:45px;font:bold 20px/35px Arial;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.withSide #sorts:not(:empty)~#heading{color:transparent}
+#grid{margin:0 -6px;height:492px;clear:both}
+.card{width:142px;margin:0 6px 6px;height:240px;overflow:visible;background:none;box-shadow:none!important}
+.withSide .card{width:150px}
+.pic{background:#26282b;height:194px;width:132px;margin:auto;border-radius:6px;position:relative}
+.card.active .pic{box-shadow:0 0 0 4px #f87a5c}
+.card img{width:100%;height:100%;display:block}
+.card b{font:16px/18px Arial;color:#eee;padding:0;text-align:center;margin-top:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:36px}
+.active b{color:#ff987e}
+#caption{font-weight:normal;color:#ddd;line-height:1.1;max-height:39px;overflow:hidden}
+#foot{height:55px;line-height:55px}
+.withSide #side{position:absolute;left:30px;top:79px;float:none}
+#shelf{position:relative}
+#heading{font-size:18px}
+.withSide #sorts:not(:empty)~#heading{visibility:hidden}
+.card b{font:15px/16px Arial;-webkit-line-clamp:3;max-height:48px}
+.pic{height:184px;width:126px}
+#caption{padding:0 8px}
+#tabs{white-space:nowrap}

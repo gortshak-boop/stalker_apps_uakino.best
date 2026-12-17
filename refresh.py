@@ -54,6 +54,7 @@ def enrich(m):
     try:
         raw=fetch(m['url'])
         page=dom(raw)
+        m['title']=field(page,'solototle') or m['title']
         poster(m,page)
         text=page.xpath('//*[@itemprop="description"]')
         m['desc']=clean(' '.join(text[0].itertext())) if text else ''

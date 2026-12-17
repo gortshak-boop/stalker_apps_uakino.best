@@ -16,12 +16,8 @@ if($token!==''){
         echo $data;
     }else{
         header('Content-Type: application/vnd.apple.mpegurl');
-        ob_start();
-        foreach($lines as $i=>$line){
-            if(strpos($line,'https://')===0)echo 'media.php?list='.$token.'&part='.$i.'&f=.ts'."\n";
-            elseif(substr($line,0,1)==='#')echo trim($line)."\n";
-        }
-        $manifest=ob_get_clean();
+        require_once __DIR__.'/seek.php';
+        $manifest=tvWindow($lines,max(0,(int)argTV('from'))/1000+0.001,$token);
         header('Content-Length: '.strlen($manifest));
         echo $manifest;
     }
@@ -48,12 +44,14 @@ foreach($matches as $row){
     if($d<$best){$best=$d;$url=$row[2];}
 }
 require_once __DIR__.'/cues.php';
-$breaks=array();
+$breaks=array();$seconds=0;$cuts=array();
 $stream=$url;
 if(argTV('relay')==='1'){
     $raw=tvFetch($url,3000000);
     if(strpos($raw,'#EXTM3U')!==0||strpos($raw,'#EXTINF')===false||strpos($raw,'URI=')!==false)failTV('Несумісний формат HLS');
     $breaks=adBreaksTV($raw);
+    preg_match_all('/^#EXTINF:([0-9.]+)/m',$raw,$durations);
+    foreach($durations[1] as $d){$cuts[]=round($seconds,3);$seconds+=(float)$d;}
     $token=hash('sha256',$raw);
     $path=$dir.'/'.substr($token,0,4);
     if(!is_file($path)||filemtime($path)<time()-18000){
@@ -64,4 +62,4 @@ if(argTV('relay')==='1'){
     $stream='media.php?list='.$token.'&f=.m3u8';
 }
 header('Content-Type: application/json; charset=utf-8');
-echo json_encode(array('url'=>$stream,'breaks'=>$breaks));
+echo json_encode(array('url'=>$stream,'breaks'=>$breaks,'seconds'=>$seconds,'cuts'=>$cuts));

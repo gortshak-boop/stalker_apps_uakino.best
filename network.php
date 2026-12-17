@@ -3,6 +3,12 @@
 ini_set('display_errors','0');
 header('Cache-Control: private, no-store');
 function failTV($msg) {
+    global $staleTV;
+    if(!empty($staleTV)){
+        $staleTV['cached']=true;
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($staleTV);exit;
+    }
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(array('error'=>$msg));
     exit;
@@ -11,6 +17,7 @@ if (!function_exists('curl_init')) failTV('На порталі потрібен 
 function tvFetch($url,$limit,$site=false,$ajax=false) {
     if (!$site&&!preg_match('~^https://(?:[a-z0-9-]+\.)*ashdi\.vip/[^\s"<>\\\\]+$~iD',$url)) failTV('Джерело не підтримується');
     $stage=strpos($url,'/vod/')!==false?'Плеєр':(strpos($url,'.m3u8')!==false?'HLS':'Фрагмент');
+    if($site)$stage='Каталог';
     $bundle=false;
     $ipv4=false;
     $retry=false;

@@ -29,7 +29,8 @@ def build(get):
     groups['Роки']=groups.pop(next(k for k in groups if k.isdigit()))
     for year in range(2026,1894,-1):groups['Роки'].setdefault('/find/year/%d/'%year,str(year))
     out=[dict(name=name,items=[[title,path] for path,title in entries.items()]) for name,entries in groups.items()]
-    if len(out)!=8:sys.exit('Перевірте нову структуру меню сайту')
+    out=[g for g in out if g['name']!='Спільнота']
+    if len(out)!=7:sys.exit('Перевірте нову структуру меню сайту')
     Path('menu.json').write_text(json.dumps(out,ensure_ascii=False,indent=1))
     Path('menu.js').write_text('window.sections='+json.dumps(out,ensure_ascii=False)+';')
     urls=re.findall(r'<loc>https://uakino.best(/(?:filmy|seriesss|cartoon|animeukr)/[^<]+[.]html)</loc>',get('/news_pages.xml').decode())
