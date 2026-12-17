@@ -55,8 +55,12 @@ def enrich(m):
         raw=fetch(m['url'])
         page=dom(raw)
         poster(m,page)
-        text=page.xpath('//meta[@property="og:description"]/@content')
-        m['desc']=clean(text[0]) if text else ''
+        text=page.xpath('//*[@itemprop="description"]')
+        m['desc']=clean(' '.join(text[0].itertext())) if text else ''
+        m['original']=field(page,'origintitle')
+        for x in page.find_class('fi-label'):
+            name={'Країна':'country','Режисер':'director','Актори':'cast','Жанр':'genre','Рік виходу':'year'}.get(clean(x.text_content()).strip(':'))
+            if name and x.getnext() is not None:m[name]=clean(x.getnext().text_content()).replace(' ,',',')
         for u in page.xpath('//iframe/@src'):
             if re.fullmatch('https://ashdi[.]vip/vod/[0-9]+',u):
                 m['voices']=[[u.split('/')[-1],'Українська']]
