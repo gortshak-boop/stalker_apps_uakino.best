@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>UAKino</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131e;color:white;font:22px Arial;overflow:hidden}
+#tv{width:1280px;height:720px;padding:38px 54px;background:radial-gradient(ellipse at 20% 0,#263850,#10131e 70%);transform-origin:0 0;-webkit-transform-origin:0 0}
+header{font:bold 35px Arial;letter-spacing:-1px}b{color:#ffc64a}#count{float:right;font:22px Arial;color:#bec9dd;letter-spacing:0;padding-top:8px}
+#grid{height:478px;margin:24px -10px 0}
+.card{float:left;width:175px;height:216px;margin:10px 11px 10px 12px;position:relative;background:#263348;border-radius:12px;overflow:hidden;cursor:pointer}
+.card img{width:100%;height:100%;object-fit:cover}
+.active{box-shadow:0 0 0 5px #ffc64a}
+small{position:absolute;bottom:0;left:0;width:100%;padding:32px 10px 10px;background:linear-gradient(transparent,rgba(4,8,17,.95));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:bold 17px Arial}
+i{position:absolute;right:7px;top:6px;color:#ffc64a;font:30px Arial;text-shadow:0 1px 6px black}
+#title{font:bold 28px Arial;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:6px 0 19px}
+footer{border-top:1px solid #374459;padding-top:16px;color:#dbe4f7;font-size:20px}
+span{margin-right:28px;cursor:pointer}strong{color:#ff7981}em{color:#61e2ab;font-style:normal}
+video{display:none;width:100%;height:100%;position:fixed;top:0;left:0;background:black}
+</style></head><body>
+<div id="tv"><header><div id="count"></div><b>UA</b>Kino　/　<sup id="section"></sup></header>
+<div id="grid"></div><div id="title"></div>
+<footer><span onclick="key(13)"><b>OK</b> Дивитися</span><span onclick="key(403)"><strong>● F1</strong> Обрати</span><span onclick="key(404)"><em>● F2</em> Обране</span><span onclick="key(405)"><b>● F3</b> Сайт</span><span>◀ ▶ ▲ ▼ Навігація</span><span onclick="key(27)">BACK Назад</span></footer></div>
+<video id="video" controls></video>
+<script src="catalog.js"></script><script src="tv.js"></script></body></html>

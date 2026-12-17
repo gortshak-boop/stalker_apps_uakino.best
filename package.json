@@ -1,0 +1,24 @@
+{
+  "name": "uakino",
+  "alias": "uakino",
+  "icons": "icons",
+  "version": "0.1.0",
+  "description": "UAKino",
+  "author": {
+    "name": "gortshak-boop"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gortshak-boop/stalker_apps_uakino.best"
+  },
+  "options": [],
+  "config": {
+    "type": "app",
+    "category": "apps",
+    "name": "UAKino",
+    "legacy": true,
+    "description": "Фільми українською",
+    "backgroundColor": "#101513",
+    "icons": "icons"
+  }
+}
