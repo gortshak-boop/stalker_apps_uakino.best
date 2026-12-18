@@ -3,6 +3,7 @@
 ini_set('display_errors','0');
 header('Cache-Control: private, no-store');
 function failTV($msg) {
+    if(defined("UA_SYNC"))throw new RuntimeException($msg);
     global $staleTV;
     if(!empty($staleTV)){
         $staleTV['cached']=true;
@@ -13,8 +14,9 @@ function failTV($msg) {
     echo json_encode(array('error'=>$msg));
     exit;
 }
-if (!function_exists('curl_init')) failTV('На порталі потрібен PHP cURL');
+// The bundled catalogue also works without cURL.
 function tvFetch($url,$limit,$site=false,$ajax=false) {
+    if (!function_exists('curl_init')) failTV('На порталі потрібен PHP cURL');
     if (!$site&&!preg_match('~^https://(?:[a-z0-9-]+\.)*ashdi\.vip/[^\s"<>\\\\]+$~iD',$url)) failTV('Джерело не підтримується');
     $stage=strpos($url,'/vod/')!==false?'Плеєр':(strpos($url,'.m3u8')!==false?'HLS':'Фрагмент');
     if($site)$stage='Каталог';
