@@ -19,7 +19,7 @@ sha256sum setup.py launcher.js
 Очікувані контрольні суми
 
 ```
-a4883a6d7e742b00678e1481175e2e0f304719da4d947096ebaa2ae20bb68b4d  setup.py
+f4b1c1feceb85caf2890c2b509765d1f388b6f4721e75c355893dba733f88e70  setup.py
 25c842c9469ac5c190fe896a78cf6920c784600c770b1d3c16f5eb52985d79af  launcher.js
 ```
 

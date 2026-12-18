@@ -9,8 +9,28 @@ state=Path('/var/lib/stalker-uakino')
 cron=Path('/etc/cron.d/stalker-uakino')
 backup=Path('/root/uakino-ext-050.bak')
 digest=Path('/root/uakino-ext-050.sha256')
+def verified_launcher():
+    launcher=(app/'launcher.js').read_bytes()
+    if hashlib.sha256(launcher).hexdigest()!='25c842c9469ac5c190fe896a78cf6920c784600c770b1d3c16f5eb52985d79af':
+        raise SystemExit('Перевірте launcher.js версії 0.5.0')
+    return launcher
 def patched(data):
     if b'UAKINO_FRAME_5' in data:return data
+    # The legacy portal generates an inline destination using PHP.
+    # Scope the change to that assignment, preserving the original RHS.
+    direct=list(re.finditer(rb'window\.location(?:\.href)?[ \t]*=(?!=)[ \t]*([^\r\n]*app_url[^\r\n]*?)[ \t]*;?[ \t]*\r?$',data,re.M))
+    if len(direct)==1 and b'main_menu' in data:
+        m=direct[0]
+        before=data[:m.start()]
+        if before.rfind(b'add_referrer')>max(before.rfind(b'worldRadioFrame'),before.rfind(b'main_menu')):
+            rhs=m[1].strip()
+            if b'?>' in rhs or re.fullmatch(rb'[\w.+ /"\x27()]+',rhs):
+                launcher=verified_launcher()
+                wrapper=(b'(function(destination){\n'
+                    b'var params="",url=String(destination).replace(/(\\/uakino\\/\\d+\\.\\d+\\.\\d+)(?=[?#]|$)/,"$1/");\n'
+                    +launcher+b'\nwindow.location=destination;\n})('+rhs+b');')
+                print('UAKino: app_url, рядок',before.count(b'\n')+1)
+                return before+wrapper+data[m.end():]
     # Match the menu callback itself. Custom radio branches can have
     # their own referrer statements or omit them altogether.
     menu=rb'(?m)^[ \t]*main_menu\s*\.\s*add\s*\('
@@ -28,9 +48,7 @@ def patched(data):
             print(token.decode(),[i for i,line in enumerate(data.splitlines(),1) if token in line])
         raise SystemExit('Не визначено єдиний обробник запуску. Надішліть цей результат. Змін не внесено.')
     i=candidates[0]
-    launcher=(app/'launcher.js').read_bytes()
-    if hashlib.sha256(launcher).hexdigest()!='25c842c9469ac5c190fe896a78cf6920c784600c770b1d3c16f5eb52985d79af':
-        raise SystemExit('Перевірте launcher.js версії 0.5.0')
+    launcher=verified_launcher()
     # Keep local JS variables isolated from the original callback.
     block=b"""
 <?php if (isset($app['alias']) && $app['alias']==='uakino') { ?>
