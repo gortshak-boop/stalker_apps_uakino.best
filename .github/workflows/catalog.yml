@@ -1,0 +1,23 @@
+name: Catalogue snapshot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 0,12 * * *'
+permissions:
+  contents: write
+concurrency: catalogue-snapshot
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update public title listings
+        run: |
+          php -r 'exit(extension_loaded("curl") ? 0 : 1);'
+          php sync.php --publish
+          git add feed/*.jsonl feed/time.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git diff --cached --quiet || git commit -m 'Refresh catalogue metadata'
+          git push origin HEAD:master
