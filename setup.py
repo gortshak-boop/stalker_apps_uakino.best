@@ -2,6 +2,8 @@
 import os, re, sys, subprocess, tempfile, hashlib, pwd
 from pathlib import Path
 app=Path(__file__).resolve().parent
+if app==Path('/root') or not (app/'launcher.js').is_file():
+    app=Path('/var/www/miptv.in.ua/stalker_apps/uakino/0.5.0')
 portal=app.parents[2]/'stalker_portal/server/api/ext_module.php'
 state=Path('/var/lib/stalker-uakino')
 cron=Path('/etc/cron.d/stalker-uakino')
@@ -9,11 +11,35 @@ backup=Path('/root/uakino-ext-050.bak')
 digest=Path('/root/uakino-ext-050.sha256')
 def patched(data):
     if b'UAKINO_FRAME_5' in data:return data
-    anchors=list(re.finditer(rb'params\s*=\s*stb\.add_referrer\([^;]+;',data))
-    if len(anchors)!=1 or b'main_menu.add' not in data or b'window.location' not in data:
-        raise SystemExit('Невідома структура ext_module.php. Змін не внесено.')
-    i=anchors[0].end()
-    return data[:i]+b'\n'+(app/'launcher.js').read_bytes()+data[i:]
+    # Match the menu callback itself. Custom radio branches can have
+    # their own referrer statements or omit them altogether.
+    menu=rb'(?m)^[ \t]*main_menu\s*\.\s*add\s*\('
+    callback=menu+rb'[^;]{0,1200}?\bfunction\s*\([^()]*\)\s*\{'
+    masked=re.sub(rb'<\?.*?\?>',lambda m:b' '*len(m[0]),data,flags=re.S)
+    matches=list(re.finditer(callback,masked))
+    candidates=[]
+    for match in matches:
+        tail=re.split(menu,data[match.end():],maxsplit=1)[0]
+        if re.search(rb"""\$app\s*\[\s*['"]app_url['"]\s*\]""",tail) and re.search(rb'\b(?:window\.)?location\b|worldRadioFrame',tail):
+            candidates.append(match.end())
+    if len(candidates)!=1 or data.count(b'<?')==0:
+        print('SHA256',hashlib.sha256(data).hexdigest())
+        for token in (b'main_menu',b'app_url',b'add_referrer',b'worldRadioFrame',b'window.location'):
+            print(token.decode(),[i for i,line in enumerate(data.splitlines(),1) if token in line])
+        raise SystemExit('Не визначено єдиний обробник запуску. Надішліть цей результат. Змін не внесено.')
+    i=candidates[0]
+    launcher=(app/'launcher.js').read_bytes()
+    if hashlib.sha256(launcher).hexdigest()!='25c842c9469ac5c190fe896a78cf6920c784600c770b1d3c16f5eb52985d79af':
+        raise SystemExit('Перевірте launcher.js версії 0.5.0')
+    # Keep local JS variables isolated from the original callback.
+    block=b"""
+<?php if (isset($app['alias']) && $app['alias']==='uakino') { ?>
+if ((function(url,params){
+""" + launcher.replace(b'    return;\n}',b'    return true;\n}') + b"""
+})(<?php echo json_encode($app['app_url']); ?>,'')) return;
+<?php } ?>
+"""
+    return data[:i]+block+data[i:]
 def replace(data,apply):
     s=portal.stat()
     with tempfile.NamedTemporaryFile(dir=portal.parent,delete=False) as f:
