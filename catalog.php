@@ -94,6 +94,13 @@ function queryTV($term){
     return preg_replace("~[’'ʼ`]+~u",'',preg_replace('~[\s.:–—-]+~u',' ',trim($term)));
 }
 function browseTV($page,$term='',$path='',$label='',$sort=0){
+    $ready=null;
+    if($sort===3){
+        $ready=array();
+        foreach(array(__DIR__.'/details/','/var/lib/stalker-uakino/cards/') as $folder)
+            foreach((array)glob($folder.'*.json') as $name)$ready[basename($name,'.json')]=true;
+        $sort=0;
+    }
     $pattern=$term!==''?'~'.preg_quote(queryTV($term),'~').'~iu':null;
     $year=one('~^/find/year/(\d{4})/~',$path);
     $all=sectionsTV();
@@ -116,6 +123,7 @@ function browseTV($page,$term='',$path='',$label='',$sort=0){
             while(($line=fgets($fp))!==false){
                 $r=json_decode($line,true);
                 if(!isset($r[6])||isset($seen[$r[0]]))continue;
+                if($ready!==null&&!isset($ready[$r[0]]))continue;
                 $seen[$r[0]]=1;
                 if($pattern&&!preg_match($pattern,queryTV($r[1])))continue;
                 if($year&&$r[4]!=$year)continue;
@@ -128,7 +136,7 @@ function browseTV($page,$term='',$path='',$label='',$sort=0){
             fclose($fp);
         }
     }
-    if(!$count&&!$pattern)return;
+    if(!$count&&!$pattern&&$ready===null)return;
     if($sort){arsort($rank,SORT_NUMERIC);$selection=array();
         foreach(array_slice($rank,$skip,40,true) as $idx=>$value)$selection[]=$hits[$idx];
         $hits=$selection;
@@ -136,11 +144,18 @@ function browseTV($page,$term='',$path='',$label='',$sort=0){
     $rows=array();
     foreach($hits as $line){
         $r=json_decode($line,true);
-        $rows[]=array('id'=>$r[0],'title'=>$r[1],'url'=>'https://uakino.best'.$r[2],'poster'=>artURL($r[3]));
+        $rows[]=array('id'=>$r[0],'title'=>$r[1],'url'=>'https://uakino.best'.$r[2],'poster'=>coverURL($r[0],$r[3]));
     }
     sendResult(array('rows'=>$rows,'total'=>$count,'pages'=>ceil($count/40)));
 }
+require_once __DIR__.'/library.php';
 if(defined('UA_SYNC'))return;
+if(argTV('card')!=='')sendResult(indexedCard(argTV('card')));
+if(argTV('cover')!==''){
+    $file=extraPath(argTV('cover'),'jpg');
+    if(!is_file($file))exit;
+    header('Content-Type: image/jpeg');header('Cache-Control: private, max-age=86400');readfile($file);exit;
+}
 if(argTV('art')!=='')cover(argTV('art'));
 if(argTV('film')!==''){
     $path=argTV('film');$brief=argTV('brief')==='1';
@@ -163,6 +178,7 @@ $path=$groups[$g]['items'][$i][1];
 $sorting=array('','best/','novynky/');
 $sort=(int)argTV('sort');
 browseTV($page,'',$path,$groups[$g]['items'][$i][0],$g<4?$sort:0);
+if($sort===3)sendResult(array('rows'=>array(),'pages'=>1,'total'=>0));
 if($g<4&&isset($sorting[$sort])&&$sort>0&&substr($path,-1)==='/'&&!preg_match('~/(?:best|novynky)/~',$path))$path.=$sorting[$sort];
 if($page>1)$path=rtrim($path,'/').'/page/'.$page.'/';
 $cacheFile=$dir.'/cat-'.substr(hash('sha256',$path),0,3);
@@ -178,7 +194,7 @@ if($page===1&&empty($staleTV)){
     $key=$groups[$g]['items'][$i][1];
     if(!empty($subsets[$key])){
         $fallback=array();
-        foreach($subsets[$key] as $r)$fallback[]=array('id'=>$r[0],'title'=>$r[1],'url'=>'https://uakino.best'.$r[2],'poster'=>artURL($r[3]));
+        foreach($subsets[$key] as $r)$fallback[]=array('id'=>$r[0],'title'=>$r[1],'url'=>'https://uakino.best'.$r[2],'poster'=>coverURL($r[0],$r[3]));
         $staleTV=array('rows'=>$fallback,'pages'=>1);
     }
 }

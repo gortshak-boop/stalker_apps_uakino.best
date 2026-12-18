@@ -26,6 +26,13 @@ if($token!==''){
 $id=argTV('id');
 $allowed=in_array($id,explode("\n",trim(file_get_contents(__DIR__.'/sources.txt'))),true);
 if(!$allowed&&argTV('film')!==''){
+    require_once __DIR__.'/library.php';
+    if(preg_match('~/(\d+)-[^/]+[.]html$~D',argTV('film'),$match)){
+        $card=json_decode(@file_get_contents(extraPath($match[1],'json')),true);
+        if(isset($card['url'])&&$card['url']==='https://uakino.best'.argTV('film'))foreach($card['voices'] as $v)if($v[0]===$id)$allowed=true;
+    }
+}
+if(!$allowed&&argTV('film')!==''){
     $path=argTV('film');$m=json_decode(@file_get_contents(filmCache($path)),true);
     if(isset($m['url'])&&$m['url']==='https://uakino.best'.$path)
         foreach($m['voices'] as $voice)if($voice[0]===$id)$allowed=true;

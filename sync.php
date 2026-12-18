@@ -9,7 +9,7 @@ function githubTV($name){
     curl_setopt_array($ch,array(CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>25,
         CURLOPT_FOLLOWLOCATION=>false,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,
         CURLOPT_USERAGENT=>'UAKino-catalog/0.5.0',CURLOPT_WRITEFUNCTION=>function($ch,$chunk)use(&$data){
-            if(strlen($data)+strlen($chunk)>2000000)return 0;
+            if(strlen($data)+strlen($chunk)>8000000)return 0;
             $data.=$chunk;return strlen($chunk);
         }));
     $ok=curl_exec($ch);$code=curl_getinfo($ch,CURLINFO_HTTP_CODE);
@@ -78,4 +78,5 @@ foreach(sectionsTV() as $section){
     }
 }
 if($publish&&!$error&&file_put_contents(__DIR__.'/feed/time.txt',time()."\n")===false)$error=1;
+if(!$publish){require __DIR__."/batches.php";try{importCards();}catch(Exception $e){fwrite(STDERR,$e->getMessage()."\n");$error=1;}}
 exit($error);

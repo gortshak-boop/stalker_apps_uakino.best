@@ -3,7 +3,7 @@ import os, re, sys, subprocess, tempfile, hashlib, pwd
 from pathlib import Path
 app=Path(__file__).resolve().parent
 if app==Path('/root') or not (app/'launcher.js').is_file():
-    app=Path('/var/www/miptv.in.ua/stalker_apps/uakino/0.5.0')
+    app=Path('/var/www/miptv.in.ua/stalker_apps/uakino/0.5.1')
 portal=app.parents[2]/'stalker_portal/server/api/ext_module.php'
 state=Path('/var/lib/stalker-uakino')
 cron=Path('/etc/cron.d/stalker-uakino')
@@ -12,7 +12,7 @@ digest=Path('/root/uakino-ext-050.sha256')
 def verified_launcher():
     launcher=(app/'launcher.js').read_bytes()
     if hashlib.sha256(launcher).hexdigest()!='25c842c9469ac5c190fe896a78cf6920c784600c770b1d3c16f5eb52985d79af':
-        raise SystemExit('Перевірте launcher.js версії 0.5.0')
+        raise SystemExit('Перевірте launcher.js версії 0.5.1')
     return launcher
 def patched(data):
     if b'UAKINO_FRAME_5' in data:return data
@@ -94,5 +94,5 @@ def main(cmd):
         replace(data,True)
     cron.write_text('15 4,16 * * * www-data /usr/bin/php '+str(app)+'/sync.php\n')
     cron.chmod(0o644)
-    print('UAKino 0.5.0 OK',portal,cron)
+    print('UAKino 0.5.1 OK',portal,cron)
 if __name__=='__main__':main(sys.argv[1] if len(sys.argv)==2 else '')
