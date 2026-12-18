@@ -16,7 +16,7 @@ function storedCard($path){
 function coverURL($id,$img){
     if(is_file(extraPath($id,'jpg')))return 'catalog.php?cover='.$id;
     if(is_file(__DIR__.'/posters/'.$id.'.jpg'))return 'posters/'.$id.'.jpg';
-    return artURL($img);
+    return '';
 }
 function indexedCard($path){
     $id=filmID($path);

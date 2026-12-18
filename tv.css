@@ -106,3 +106,12 @@ video{display:none;position:absolute;top:0;left:0;width:100%;height:100%;backgro
 #cover{position:relative}
 #cover img{position:absolute;left:0;top:0}
 .artLabel{display:block;position:absolute;top:0;bottom:0;left:0;right:0;text-align:center;padding-top:55%;background:#30343c;background:linear-gradient(145deg,#413338,#272d38);border-radius:7px;color:#ddd;font-weight:bold;font-size:22px}
+.selectBox.episode{left:617px;width:430px;bottom:95px}
+#hud{width:92%;left:4%;bottom:4%;padding:1.2% 2%;font-size:20px;font-size:1.65vw}
+#hud small{display:block;font-size:16px;font-size:1.35vw;line-height:1.95;color:#eee}
+#hud b{background:#383d44;color:white;border-radius:4px;padding:2px 6px}
+#hud .red{background:#b02f32}
+#hud .blue{background:#235aa9}
+#hud section{position:absolute;bottom:104%;left:0;background:rgba(15,17,19,.97);width:51%;padding:1.5%;border-radius:9px}
+#hud section p{margin:4px 0;border-radius:5px;background:#282b30;padding:6px 12px}
+#hud section .selected{background:#b33d24}

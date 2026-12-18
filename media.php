@@ -48,7 +48,7 @@ $width=isset($want[argTV('q')])?$want[argTV('q')]:1280;
 $best=99999;
 foreach($matches as $row){
     $d=abs($width-intval($row[1]));
-    if($d<$best){$best=$d;$url=$row[2];}
+    if($d<$best){$best=$d;$url=$row[2];$height=(int)explode('x',explode("\n",$row[0])[0])[1];}
 }
 require_once __DIR__.'/cues.php';
 $breaks=array();$seconds=0;$cuts=array();
@@ -69,4 +69,4 @@ if(argTV('relay')==='1'){
     $stream='media.php?list='.$token.'&f=.m3u8';
 }
 header('Content-Type: application/json; charset=utf-8');
-echo json_encode(array('url'=>$stream,'breaks'=>$breaks,'seconds'=>$seconds,'cuts'=>$cuts));
+echo json_encode(array('url'=>$stream,'height'=>$height,'breaks'=>$breaks,'seconds'=>$seconds,'cuts'=>$cuts));
