@@ -18,7 +18,7 @@ function footer(items){
  el('foot').innerHTML=html;
 }
 var mode='grid',tab=0,nav=0,pos=0,list=movies,local={},fav=read('fav',{}),saved=read('cards',{}),
- menu=['Головна'],group=-1,item=0,pg=1,pages=1,loading=null,stamp=0,query='',search='',heading='Свіжі надходження',
+ menu=['Головна'],group=-1,item=0,pg=1,pages=1,loading=null,stamp=0,query='',search='',heading='Новинки та останні додані • Фільми й мультфільми',
  movie=null,voice=0,quality=read('quality',1),
  row=0,controls=[],pop='',pick=0,options=[],tracks=[],track=0,episode=0,season=0,serial=[],numbers='',notice='';
 for(var i=0;i<movies.length;i++)local[movies[i].url]=movies[i];
@@ -44,14 +44,22 @@ function get(url,done){
  xhr.send(null);return xhr;
 }
 function cancel(){clearTimeout(warmTimer);clearPending();source="";stamp++;if(remoteRequest){remoteRequest.abort();remoteRequest=null;}if(loading){var x=loading;loading=null;x.abort();}}
-var homeRows=movies,homeVersion=0,homeRequest=null;
+var homeRows=list=mergeHome([]),homeVersion=0,homeRequest=null;
 function mergeHome(rows){
  var seen={},result=[];
  function add(m){
-  if(!m||!m.url||!m.title||seen[m.id])return;
+  if(!m||!/^https:\/\/uakino\.best\/(filmy|cartoon)\//.test(m.url)||!m.title||seen[m.id])return;
   seen[m.id]=true;result.push(local[m.url]||m);
  }
- rows.forEach(add);movies.forEach(add);
+ rows.forEach(add);
+ if(!result.length){
+  var films=[],cartoons=[];
+  movies.forEach(function(m){
+   if(m.section==='filmy')films.push(m);
+   if(m.section==='cartoon')cartoons.push(m);
+  });
+  for(var j=0;j<Math.max(films.length,cartoons.length);j++){add(films[j]);add(cartoons[j]);}
+ }
  return result;
 }
 function refreshHome(){
@@ -60,7 +68,7 @@ function refreshHome(){
  function requestHome(refresh){
   var x=homeRequest=new XMLHttpRequest();
   x.open('GET','home.php?refresh='+refresh+'&_='+(+new Date()),true);
-  x.timeout=refresh?16000:5000;
+  x.timeout=refresh?60000:5000;
   x.onreadystatechange=function(){
    if(x.readyState!==4||version!==homeVersion)return;
    homeRequest=null;
@@ -68,7 +76,7 @@ function refreshHome(){
    try{r=JSON.parse(x.responseText);}catch(ignore){return;}
    if(!r||!r.rows||!r.rows.length)return;
    var next=mergeHome(r.rows);
-   save('homePreview',r.rows.slice(0,16));
+   save('homeFilmCartoon',r.rows.slice(0,16));
    homeRows=next;
    // Never replace a movie under the cursor or interrupt another page.
    if(tab===0&&mode==='grid'&&pos===0&&list===original&&!loading&&!playing&&!pending){
@@ -82,7 +90,7 @@ function refreshHome(){
 }
 function home(){
  numbers='';
- cancel();group=-1;search='';pg=pages=1;heading='Свіжі надходження';tab=nav=pos=0;list=homeRows;mode='grid';refreshHome();draw();
+ cancel();group=-1;search='';pg=pages=1;heading='Новинки та останні додані • Фільми й мультфільми';tab=nav=pos=0;list=homeRows;mode='grid';refreshHome();draw();
 }
 function favorites(){
  cancel();group=-1;search='';pg=pages=1;heading='Обране';tab=nav=9;pos=0;mode='grid';list=[];
@@ -940,7 +948,7 @@ window.addEventListener('keydown',remote,true);
 try{if(parent!==window)parent.addEventListener('keydown',parentKey,true);}catch(ignore){}
 window.onresize=scale;window.onpagehide=stop;
 window.onunload=function(){stop();try{if(parent!==window)parent.removeEventListener('keydown',parentKey,true);}catch(ignore){}};
-var preview=read('homePreview',[]);
+var preview=read('homeFilmCartoon',[]);
 if(Array.isArray(preview)&&preview.length)list=homeRows=mergeHome(preview);
 scale();refreshHome();draw();
 window.addEventListener('pageshow',function(e){if(e.persisted)refreshHome();},false);
